@@ -51,7 +51,6 @@ namespace Marasescu_Lucian_Lab2.Areas.Identity.Pages.Account
             _context = context;
         }
 
-        [BindProperty]
         public Member Member { get; set; }
 
         [BindProperty]
@@ -88,8 +87,29 @@ namespace Marasescu_Lucian_Lab2.Areas.Identity.Pages.Account
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
+            Console.WriteLine("==== OnPostAsync() STARTED ====");
+
             returnUrl ??= Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
+            Console.WriteLine("=== Checking ModelState ===");
+            if (!ModelState.IsValid)
+            {
+                Console.WriteLine("=== ModelState INVALID ===");
+                foreach (var kvp in ModelState)
+                {
+                    foreach (var err in kvp.Value.Errors)
+                    {
+                        Console.WriteLine($"ModelState error on '{kvp.Key}': {err.ErrorMessage}");
+                    }
+                }
+            }
+            else
+            {
+                Console.WriteLine("=== ModelState VALID ===");
+            }
+
+            Console.WriteLine($"Received email from form: {Input?.Email ?? "NULL"}");
+
 
             if (ModelState.IsValid)
             {
@@ -97,48 +117,53 @@ namespace Marasescu_Lucian_Lab2.Areas.Identity.Pages.Account
 
                 await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
                 await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
-                var result = await _userManager.CreateAsync(user, Input.Password);
 
-                if (result.Succeeded)
+                IdentityResult result = null;
+                try
                 {
-                    var newMember = new Member
-                    {
-                        Email = Input.Email
-                    };
+                    Console.WriteLine("=== Trying to create Identity user ===");
+                    result = await _userManager.CreateAsync(user, Input.Password);
+                    Console.WriteLine("=== UserManager.CreateAsync executed ===");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("=== ERROR during user creation ===");
+                    Console.WriteLine(ex.ToString());
+                }
 
-                    _context.Member.Add(newMember);
-                    await _context.SaveChangesAsync();
+                if (result != null && result.Succeeded)
+                {
+                    try
+                    {
+                        Console.WriteLine("=== Trying to save Member to database ===");
+                        var newMember = new Member { Email = Input.Email };
+                        _context.Member.Add(newMember);
+                        await _context.SaveChangesAsync();
+                        Console.WriteLine("=== Member saved successfully ===");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("=== ERROR while saving Member ===");
+                        Console.WriteLine(ex.ToString());
+                    }
 
                     _logger.LogInformation("User created a new account with password.");
-
-                    var userId = await _userManager.GetUserIdAsync(user);
-                    var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-                    code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-                    var callbackUrl = Url.Page(
-                        "/Account/ConfirmEmail",
-                        pageHandler: null,
-                        values: new { area = "Identity", userId = userId, code = code, returnUrl = returnUrl },
-                        protocol: Request.Scheme);
-
-                    await _emailSender.SendEmailAsync(Input.Email, "Confirm your email",
-                        $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
-
-                    if (_userManager.Options.SignIn.RequireConfirmedAccount)
-                    {
-                        return RedirectToPage("RegisterConfirmation", new { email = Input.Email, returnUrl = returnUrl });
-                    }
-                    else
-                    {
-                        await _signInManager.SignInAsync(user, isPersistent: false);
-                        return LocalRedirect(returnUrl);
-                    }
+                    await _signInManager.SignInAsync(user, isPersistent: false);
+                    return LocalRedirect(returnUrl);
                 }
 
-                foreach (var error in result.Errors)
+                if (result != null)
                 {
-                    ModelState.AddModelError(string.Empty, error.Description);
+                    foreach (var error in result.Errors)
+                    {
+                        Console.WriteLine("Identity Error: " + error.Description);
+                        ModelState.AddModelError(string.Empty, error.Description);
+                    }
                 }
             }
+
+            return Page();
+
 
             return Page();
         }
