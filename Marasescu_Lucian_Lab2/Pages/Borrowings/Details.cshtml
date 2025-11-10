@@ -2,36 +2,30 @@
 @model Marasescu_Lucian_Lab2.Pages.Borrowings.DetailsModel
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Borrowing Details";
 }
 
-<h1>Details</h1>
+<h1>Borrowing Details</h1>
 
 <div>
     <h4>Borrowing</h4>
     <hr />
     <dl class="row">
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Borrowing.Member)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Borrowing.Member.ID)
-        </dd>
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Borrowing.Book)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Borrowing.Book.ID)
-        </dd>
-        <dt class="col-sm-2">
-            @Html.DisplayNameFor(model => model.Borrowing.ReturnDate)
-        </dt>
-        <dd class="col-sm-10">
-            @Html.DisplayFor(model => model.Borrowing.ReturnDate)
-        </dd>
+        <dt class="col-sm-2">Member</dt>
+        <dd class="col-sm-10">@Model.Borrowing.Member.FullName</dd>
+
+        <dt class="col-sm-2">Book</dt>
+        <dd class="col-sm-10">@Model.Borrowing.Book.Title</dd>
+
+        <dt class="col-sm-2">Author</dt>
+        <dd class="col-sm-10">@Model.Borrowing.Book.Author.FullName</dd>
+
+        <dt class="col-sm-2">Return Date</dt>
+        <dd class="col-sm-10">@Model.Borrowing.ReturnDate.ToShortDateString()</dd>
     </dl>
 </div>
+
 <div>
-    <a asp-page="./Edit" asp-route-id="@Model.Borrowing.ID">Edit</a> |
-    <a asp-page="./Index">Back to List</a>
+    <a asp-page="./Edit" asp-route-id="@Model.Borrowing.ID" class="btn btn-warning">Edit</a>
+    <a asp-page="./Index" class="btn btn-secondary">Back to List</a>
 </div>

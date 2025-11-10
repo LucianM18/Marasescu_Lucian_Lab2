@@ -13,9 +13,9 @@ namespace Marasescu_Lucian_Lab2.Pages.Borrowings
 {
     public class EditModel : PageModel
     {
-        private readonly Marasescu_Lucian_Lab2.Data.Marasescu_Lucian_Lab2Context _context;
+        private readonly Marasescu_Lucian_Lab2Context _context;
 
-        public EditModel(Marasescu_Lucian_Lab2.Data.Marasescu_Lucian_Lab2Context context)
+        public EditModel(Marasescu_Lucian_Lab2Context context)
         {
             _context = context;
         }
@@ -30,19 +30,35 @@ namespace Marasescu_Lucian_Lab2.Pages.Borrowings
                 return NotFound();
             }
 
-            var borrowing =  await _context.Borrowing.FirstOrDefaultAsync(m => m.ID == id);
-            if (borrowing == null)
+            Borrowing = await _context.Borrowing
+                .Include(b => b.Book)
+                    .ThenInclude(b => b.Author)
+                .Include(b => b.Member)
+                .FirstOrDefaultAsync(m => m.ID == id);
+
+            if (Borrowing == null)
             {
                 return NotFound();
             }
-            Borrowing = borrowing;
-           ViewData["BookID"] = new SelectList(_context.Book, "ID", "ID");
-           ViewData["MemberID"] = new SelectList(_context.Member, "ID", "ID");
+
+            // Lista de cărți (Titlu + Autor)
+            var bookList = _context.Book
+                .Include(b => b.Author)
+                .Select(x => new
+                {
+                    x.ID,
+                    BookFullName = x.Title + " - " + x.Author.LastName + " " + x.Author.FirstName
+                });
+
+            // Atribuire listă de opțiuni pentru drop-down
+            ViewData["BookID"] = new SelectList(bookList, "ID", "BookFullName", Borrowing.BookID);
+
+            // Lista de membri (Nume complet)
+            ViewData["MemberID"] = new SelectList(_context.Member, "ID", "FullName", Borrowing.MemberID);
+
             return Page();
         }
 
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more information, see https://aka.ms/RazorPagesCRUD.
         public async Task<IActionResult> OnPostAsync()
         {
             if (!ModelState.IsValid)

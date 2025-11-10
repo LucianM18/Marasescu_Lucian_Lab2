@@ -12,9 +12,9 @@ namespace Marasescu_Lucian_Lab2.Pages.Borrowings
 {
     public class DeleteModel : PageModel
     {
-        private readonly Marasescu_Lucian_Lab2.Data.Marasescu_Lucian_Lab2Context _context;
+        private readonly Marasescu_Lucian_Lab2Context _context;
 
-        public DeleteModel(Marasescu_Lucian_Lab2.Data.Marasescu_Lucian_Lab2Context context)
+        public DeleteModel(Marasescu_Lucian_Lab2Context context)
         {
             _context = context;
         }
@@ -29,16 +29,17 @@ namespace Marasescu_Lucian_Lab2.Pages.Borrowings
                 return NotFound();
             }
 
-            var borrowing = await _context.Borrowing.FirstOrDefaultAsync(m => m.ID == id);
+            Borrowing = await _context.Borrowing
+                .Include(b => b.Book)
+                    .ThenInclude(b => b.Author)
+                .Include(b => b.Member)
+                .FirstOrDefaultAsync(m => m.ID == id);
 
-            if (borrowing == null)
+            if (Borrowing == null)
             {
                 return NotFound();
             }
-            else
-            {
-                Borrowing = borrowing;
-            }
+
             return Page();
         }
 
@@ -50,6 +51,7 @@ namespace Marasescu_Lucian_Lab2.Pages.Borrowings
             }
 
             var borrowing = await _context.Borrowing.FindAsync(id);
+
             if (borrowing != null)
             {
                 Borrowing = borrowing;
